@@ -10,7 +10,47 @@ Sade HTML/CSS/JavaScript ile yazılmış, **Supabase** altyapısını kullanan b
 - Görev ekleme, listeleme, tamamlama ve silme (Supabase Database)
 - Öncelik seviyesi (Düşük / Orta / Yüksek)
 - Hepsi / Aktif / Tamamlanan filtreleri
-- Row Level Security: her kullanıcı yalnızca kendi görevlerini görür
+- Kayıt olan her kullanıcının e-postası `kullanici_mailleri` tablosuna otomatik yazılır
+- Row Level Security: her kullanıcı yalnızca kendi görevlerini ve kendi mail kaydını görür
+- RLS test betiği ile güvenlik politikaları doğrulanır (`supabase/rls_test.sql`)
+
+## Veritabanı (ER Diyagramı)
+
+![ER Diyagramı](docs/er-diyagram.png)
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--|| KULLANICI_MAILLERI : "kayıt olunca otomatik eklenir"
+    KULLANICI_MAILLERI ||--o{ TASKS : "sahibidir"
+
+    AUTH_USERS {
+        uuid id PK
+        text email
+        timestamptz created_at
+    }
+    KULLANICI_MAILLERI {
+        uuid user_id PK, FK
+        text email UK
+        timestamptz created_at
+    }
+    TASKS {
+        bigint id PK
+        uuid user_id FK
+        text title
+        text priority
+        boolean is_done
+        timestamptz created_at
+    }
+```
+
+| Tablo | Açıklama | RLS kuralı |
+|---|---|---|
+| `auth.users` | Supabase Auth'un kendi kullanıcı tablosu | Supabase yönetir |
+| `kullanici_mailleri` | Kullanıcıların e-posta adresleri. `auth.users` tablosuna kayıt eklenince tetikleyici (trigger) ile otomatik doldurulur. | Kullanıcı yalnızca kendi kaydını **okur**; ekleme/güncelleme/silme yapamaz |
+| `tasks` | Görevler. Her görev bir kullanıcıya aittir (1-N). | Kullanıcı yalnızca kendi görevlerini okur, ekler, günceller ve siler |
+
+## RLS Kontrolü
+Supabase **SQL Editor**'de `supabase/rls_test.sql` dosyasını çalıştır. Betik iki gerçek kullanıcıyı taklit ederek 10 kontrol yapar (giriş yapmamış ziyaretçi, başka kullanıcının görevini görme/güncelleme/silme, başkası adına görev ekleme, mail tablosunu değiştirme vb.). Tüm değişiklikler geri alınır; sonuç tablosunda her satır **GEÇTİ** olmalıdır.
 
 ## Kullanılan Teknolojiler
 | Alan | Teknoloji |
@@ -26,7 +66,9 @@ Sade HTML/CSS/JavaScript ile yazılmış, **Supabase** altyapısını kullanan b
 ├── style.css             # Tasarım
 ├── app.js                # Uygulama mantığı (Supabase işlemleri)
 ├── config.js             # Supabase URL ve publishable key
-├── supabase/schema.sql   # Tablo + güvenlik politikaları
+├── supabase/schema.sql   # Tablolar, tetikleyici + güvenlik politikaları
+├── supabase/rls_test.sql # RLS kontrol betiği
+├── docs/er-diyagram.png  # ER diyagramı (kaynağı: docs/er-diyagram.dot)
 └── jira/jira-gorevler.csv# Jira'ya içe aktarılacak görevler
 ```
 
@@ -37,9 +79,10 @@ Sade HTML/CSS/JavaScript ile yazılmış, **Supabase** altyapısını kullanan b
 ### 1) Supabase
 1. https://supabase.com → **Start your project** → GitHub ile giriş yap.
 2. **New project** oluştur (bölge: Frankfurt / Central EU).
-3. Sol menü **SQL Editor** → `supabase/schema.sql` içeriğini yapıştır → **Run**.
-4. **Project Settings → API Keys** sayfasından `Project URL` ve `publishable` anahtarını kopyala, `config.js` dosyasına yapıştır.
-5. (İsteğe bağlı) Test kolaylığı için **Authentication → Sign In / Providers → Email** altında *Confirm email* seçeneğini kapatabilirsin.
+3. Sol menü **SQL Editor** → `supabase/schema.sql` içeriğini yapıştır → **Run**. (Dosya tekrar çalıştırılabilir.)
+4. RLS'i doğrulamak için `supabase/rls_test.sql` dosyasını da çalıştır.
+5. **Project Settings → API Keys** sayfasından `Project URL` ve `publishable` anahtarını kopyala, `config.js` dosyasına yapıştır.
+6. (İsteğe bağlı) Test kolaylığı için **Authentication → Sign In / Providers → Email** altında *Confirm email* seçeneğini kapatabilirsin.
 
 ### 2) Çalıştırma
 `index.html` dosyasını tarayıcıda açman yeterli. Ya da VS Code'da **Live Server** eklentisiyle aç.

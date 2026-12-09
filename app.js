@@ -1,6 +1,7 @@
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 const TASKS_TABLE = "tasks";
+const MAILS_TABLE = "kullanici_mailleri";
 const MIN_PASSWORD_LENGTH = 6;
 
 const PRIORITY_LABELS = {
@@ -91,6 +92,7 @@ function showAppScreen(user) {
   elements.authSection.classList.add("hidden");
   elements.appSection.classList.remove("hidden");
   elements.userEmail.textContent = user.email;
+  loadUserEmail(user);
   loadTasks();
 }
 
@@ -99,6 +101,18 @@ function renderSession(session) {
     showAppScreen(session.user);
   } else {
     showAuthScreen();
+  }
+}
+
+async function loadUserEmail(user) {
+  const { data, error } = await supabaseClient
+    .from(MAILS_TABLE)
+    .select("email")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!error && data) {
+    elements.userEmail.textContent = data.email;
   }
 }
 
