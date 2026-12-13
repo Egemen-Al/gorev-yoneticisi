@@ -3,53 +3,102 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ECEFF1" />
   <title>Görev Yöneticisi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <main class="container">
-    <h1>Görev Yöneticisi</h1>
+  <section id="auth-section" class="auth hidden" aria-labelledby="auth-title">
+    <div class="auth-intro">
+      <p class="brand">Görev Yöneticisi</p>
+      <h1 id="auth-title" class="auth-heading">Yapılacakları tek yerde tut.</h1>
+      <p class="auth-text">Görevlerini ekle, önceliğini belirle, bitince işaretle. Listen hesabına kayıtlı kalır.</p>
+    </div>
 
-    <section id="auth-section" class="card hidden">
-      <h2>Giriş Yap / Kayıt Ol</h2>
-      <form id="auth-form">
-        <input type="email" id="email" placeholder="E-posta" required />
-        <input type="password" id="password" placeholder="Şifre (en az 6 karakter)" minlength="6" required />
-        <div class="row">
-          <button type="submit" id="login-btn">Giriş Yap</button>
-          <button type="button" id="signup-btn" class="secondary">Kayıt Ol</button>
+    <form id="auth-form" class="auth-form" novalidate>
+      <h2 id="auth-form-title" class="auth-form-title">Giriş yap</h2>
+
+      <label class="field">
+        <span class="field-label">E-posta</span>
+        <input type="email" id="email" autocomplete="email" required />
+      </label>
+
+      <label class="field">
+        <span class="field-label">Şifre</span>
+        <input type="password" id="password" autocomplete="current-password" minlength="6" required />
+        <span id="password-hint" class="field-hint hidden">En az 6 karakter.</span>
+      </label>
+
+      <p id="auth-message" class="auth-message" role="status"></p>
+
+      <button type="submit" id="auth-submit" class="button button-primary">Giriş yap</button>
+
+      <p class="auth-switch">
+        <span id="auth-switch-text">Hesabın yok mu?</span>
+        <button type="button" id="auth-toggle" class="text-button">Hesap oluştur</button>
+      </p>
+    </form>
+  </section>
+
+  <div id="app-section" class="app hidden">
+    <aside class="sidebar">
+      <header class="today">
+        <p id="today-weekday" class="today-weekday"></p>
+        <h1 id="today-date" class="today-date"></h1>
+        <p id="task-count" class="today-summary"></p>
+      </header>
+
+      <nav class="filters" aria-label="Görev filtreleri">
+        <button type="button" data-filter="hepsi" class="filter active" aria-pressed="true">
+          <span>Hepsi</span><span class="filter-count" data-count="hepsi">0</span>
+        </button>
+        <button type="button" data-filter="aktif" class="filter" aria-pressed="false">
+          <span>Yapılacak</span><span class="filter-count" data-count="aktif">0</span>
+        </button>
+        <button type="button" data-filter="tamamlanan" class="filter" aria-pressed="false">
+          <span>Tamamlanan</span><span class="filter-count" data-count="tamamlanan">0</span>
+        </button>
+      </nav>
+
+      <footer class="account">
+        <span id="user-email" class="account-email"></span>
+        <button type="button" id="logout-btn" class="text-button">Çıkış yap</button>
+      </footer>
+    </aside>
+
+    <main class="board">
+      <form id="task-form" class="composer">
+        <label for="task-title" class="visually-hidden">Yeni görev</label>
+        <input type="text" id="task-title" class="composer-input" placeholder="Yeni görev ekle" maxlength="200" autocomplete="off" required />
+
+        <div class="composer-row">
+          <fieldset class="priority-picker">
+            <legend class="visually-hidden">Öncelik</legend>
+            <label class="priority-option">
+              <input type="radio" name="priority" value="dusuk" />
+              <span><i class="dot dusuk" aria-hidden="true"></i>Düşük</span>
+            </label>
+            <label class="priority-option">
+              <input type="radio" name="priority" value="orta" checked />
+              <span><i class="dot orta" aria-hidden="true"></i>Orta</span>
+            </label>
+            <label class="priority-option">
+              <input type="radio" name="priority" value="yuksek" />
+              <span><i class="dot yuksek" aria-hidden="true"></i>Yüksek</span>
+            </label>
+          </fieldset>
+          <button type="submit" class="button button-primary">Ekle</button>
         </div>
       </form>
-      <p id="auth-message" class="message"></p>
-    </section>
 
-    <section id="app-section" class="card hidden">
-      <div class="row space-between">
-        <span id="user-email"></span>
-        <button id="logout-btn" class="secondary small">Çıkış</button>
-      </div>
-
-      <form id="task-form" class="row">
-        <input type="text" id="task-title" placeholder="Yeni görev..." maxlength="200" required />
-        <select id="task-priority">
-          <option value="dusuk">Düşük</option>
-          <option value="orta" selected>Orta</option>
-          <option value="yuksek">Yüksek</option>
-        </select>
-        <button type="submit">Ekle</button>
-      </form>
-
-      <div class="filters">
-        <button data-filter="hepsi" class="filter active">Hepsi</button>
-        <button data-filter="aktif" class="filter">Aktif</button>
-        <button data-filter="tamamlanan" class="filter">Tamamlanan</button>
-      </div>
-
-      <ul id="task-list"></ul>
-      <p id="task-count" class="muted"></p>
-    </section>
-  </main>
+      <ul id="task-list" class="task-list" aria-live="polite"></ul>
+      <p id="empty-state" class="empty-state hidden"></p>
+    </main>
+  </div>
 
   <script src="config.js"></script>
   <script src="app.js"></script>
