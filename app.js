@@ -851,6 +851,7 @@ const THEME_NAMES = {
   karpuz: "Karpuz",
   mor: "Mor",
   gul: "Gül",
+  gece: "Gece",
   kizil: "Kızıl",
 };
 

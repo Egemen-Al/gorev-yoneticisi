@@ -600,6 +600,12 @@ button, input, select { font: inherit; color: inherit; }
   --low: #8FA894; --mid: #C3A86E; --high: #FF0000; --danger: #FF4D4D; --danger-wash: #2A0808;
   --on-accent: #FFFFFF; --warn: #E0A040; color-scheme: dark;
 }
+[data-theme="gece"] {
+  --fog: #010736; --paper: #0D1C42; --graphite: #FCF1D0; --slate: #B8B49F;
+  --hairline: #22396F; --ring: #3A5290; --sage: #FCF1D0; --sage-deep: #F3E0A8;
+  --low: #7D9AD6; --mid: #E8C877; --high: #E8806F; --danger: #F08A7D; --danger-wash: #2A1F3A;
+  --on-accent: #010736; --warn: #E8C877; color-scheme: dark;
+}
 
 .themes { display: flex; flex-direction: column; gap: 10px; }
 .theme-list { display: flex; flex-wrap: wrap; gap: 8px; }
