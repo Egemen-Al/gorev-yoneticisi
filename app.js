@@ -840,6 +840,60 @@ function renderUpcoming(tasks) {
   );
 }
 
+// ---------- Tema (yalnızca tarayıcıda saklanır) ----------
+
+const THEME_STORAGE_KEY = "tema";
+const THEME_NAMES = {
+  varsayilan: "Varsayılan",
+  koyu: "Koyu",
+  okyanus: "Okyanus",
+  orman: "Orman",
+  karpuz: "Karpuz",
+  mor: "Mor",
+  gul: "Gül",
+  kizil: "Kızıl",
+};
+
+function readSavedTheme() {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) || "varsayilan";
+  } catch {
+    return "varsayilan";
+  }
+}
+
+function applyTheme(theme) {
+  if (theme === "varsayilan") {
+    delete document.documentElement.dataset.theme;
+  } else {
+    document.documentElement.dataset.theme = theme;
+  }
+
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Tarayıcı kaydetmeye izin vermezse tema yalnızca bu oturumda kalır.
+  }
+
+  const background = getComputedStyle(document.body).getPropertyValue("--fog").trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background);
+
+  document.querySelectorAll(".theme-swatch").forEach((button) => {
+    const isActive = button.dataset.themeValue === theme;
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+  const nameLabel = document.getElementById("theme-name");
+  if (nameLabel) nameLabel.textContent = THEME_NAMES[theme] ?? "";
+}
+
+function bindThemePicker() {
+  document.querySelectorAll(".theme-swatch").forEach((button) =>
+    button.addEventListener("click", () => applyTheme(button.dataset.themeValue))
+  );
+  applyTheme(readSavedTheme());
+}
+
 // ---------- Başlatma ----------
 
 function bindEvents() {
@@ -854,6 +908,7 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  bindThemePicker();
   supabaseClient.auth.onAuthStateChange((_event, session) => renderSession(session));
   const { data } = await supabaseClient.auth.getSession();
   renderSession(data.session);

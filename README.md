@@ -13,6 +13,7 @@ Sade HTML/CSS/JavaScript ile yazılmış, **Supabase** altyapısını kullanan b
 - Görevlere yorum (not) yazma
 - **Rapor ekranı:** veriler `v_kategori_raporu` ve `v_gorev_detay` View'larından gelir
 - Hepsi / Yapılacak / Tamamlanan filtreleri
+- 8 tema (Varsayılan, Koyu, Okyanus, Orman, Karpuz, Mor, Gül, Kızıl): seçim yalnızca tarayıcıda (localStorage) saklanır, veritabanına yazılmaz
 - Row Level Security: her tabloda açık, her kullanıcı yalnızca kendi verisini görür
 
 ## Teslim Listesi Karşılığı
