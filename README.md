@@ -94,6 +94,7 @@ View'lar `security_invoker = true` ile tanımlıdır; yani sorgulayan kullanıc�
 | Dosya | Ne yapar |
 |---|---|
 | `supabase/schema.sql` | Tablolar, CHECK kuralları, tetikleyici, View'lar, izinler ve RLS politikaları (tekrar çalıştırılabilir) |
+| `supabase/adim_adim/01…05_*.sql` | `schema.sql`'in tablo tablo bölünmüş hali (01 kullanici_mailleri, 02 kategoriler, 03 tasks, 04 yorumlar, 05 View'lar); Supabase SQL Editor'de aynı adlarla kayıtlı |
 | `supabase/ornek_veri.sql` | 39 satır örnek veri ekler (ilk kayıtlı kullanıcıya ya da dosyada yazılan e-postaya) |
 | `supabase/sorgular.sql` | 8 rapor sorgusu: JOIN, LEFT JOIN, GROUP BY + HAVING (2), CASE, alt sorgu, CTE (2) |
 | `supabase/rls_test.sql` | 21 adımlı RLS testi (4 tablo + 2 View); her satır **GEÇTİ** olmalı |
