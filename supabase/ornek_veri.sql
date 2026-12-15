@@ -2,40 +2,38 @@
 -- Supabase → SQL Editor → schema.sql'den SONRA bu dosyayı çalıştır → Run
 -- Veriler, aşağıdaki e-postaya sahip kullanıcıya eklenir. Boş bırakılırsa ilk kayıtlı kullanıcı seçilir.
 -- Tekrar çalıştırılırsa aynı kayıtları ikinci kez eklemez.
---
 -- Eklenen: 5 kategori + 22 görev + 12 yorum = 39 satır
+-- Her satırın sağındaki "--" ile başlayan yazı açıklamadır; veritabanı onu okumaz.
 
-do $$
-declare
-  hedef_email text := '';   -- örn. 'ornek@gmail.com'
-  uid uuid;
-begin
-  select user_id into uid
-  from public.kullanici_mailleri
-  where hedef_email = '' or email = hedef_email
-  order by created_at
-  limit 1;
+do $$                                                                        -- İsimsiz bir kod bloğu çalıştır (değişken kullanabilmek için)
+declare                                                                      -- Değişkenler:
+  hedef_email text := '';   -- örn. 'ornek@gmail.com'                       -- verilerin ekleneceği e-posta (boşsa ilk kullanıcı)
+  uid uuid;                                                                  -- seçilen kullanıcının id'si buraya konacak
+begin                                                                        -- Blok başı
+  select user_id into uid                                                    -- Kullanıcının id'sini uid'e koy:
+  from public.kullanici_mailleri                                             -- kullanıcı tablosundan
+  where hedef_email = '' or email = hedef_email                              -- e-posta boşsa herkes, değilse yalnızca o e-posta
+  order by created_at                                                        -- en eski kayıt önce
+  limit 1;                                                                   -- yalnızca bir kullanıcı al
 
-  if uid is null then
-    raise exception 'Kullanıcı bulunamadı. Önce sitede bir hesap oluştur.';
-  end if;
+  if uid is null then                                                        -- Kullanıcı bulunamadıysa
+    raise exception 'Kullanıcı bulunamadı. Önce sitede bir hesap oluştur.'; -- hata ver ve dur
+  end if;                                                                    -- if bitti
 
-  -- ---------- Kategoriler (5) ----------
-  insert into public.kategoriler (user_id, ad, renk) values
-    (uid, 'Okul',    '#5E7F78'),
-    (uid, 'İş',      '#6C7FA8'),
-    (uid, 'Ev',      '#C3A86E'),
-    (uid, 'Kişisel', '#9A7BA8'),
-    (uid, 'Sağlık',  '#B97B72')
-  on conflict (user_id, ad) do nothing;
+  insert into public.kategoriler (user_id, ad, renk) values                 -- 5 KATEGORİ ekle (kullanıcı, ad, renk):
+    (uid, 'Okul',    '#5E7F78'),                                             -- Okul
+    (uid, 'İş',      '#6C7FA8'),                                             -- İş
+    (uid, 'Ev',      '#C3A86E'),                                             -- Ev
+    (uid, 'Kişisel', '#9A7BA8'),                                             -- Kişisel
+    (uid, 'Sağlık',  '#B97B72')                                              -- Sağlık
+  on conflict (user_id, ad) do nothing;                                      -- aynı adlı kategori zaten varsa atla (tekrar çalıştırmaya karşı)
 
-  -- ---------- Görevler (22) ----------
-  insert into public.tasks (user_id, kategori_id, title, priority, is_done, son_tarih, created_at)
-  select uid, k.id, v.title, v.priority, v.is_done,
-         current_date + v.gun,
-         now() - make_interval(days => v.olusturma)
-  from (values
-    ('Okul',    'Veri Tabanı 2 proje raporunu yaz',          'yuksek', false,   3, 20),
+  insert into public.tasks (user_id, kategori_id, title, priority, is_done, son_tarih, created_at) -- 22 GÖREV ekle:
+  select uid, k.id, v.title, v.priority, v.is_done,                          -- kullanıcı, kategorinin id'si, başlık, öncelik, bitti mi,
+         current_date + v.gun,                                               -- son tarih = bugün + gün sayısı (eksi ise geçmiş tarih → gecikmiş görev)
+         now() - make_interval(days => v.olusturma)                          -- oluşturulma = bugünden o kadar gün önce
+  from (values                                                               -- Aşağıdaki satırlar geçici bir tablo gibi kullanılıyor:
+    ('Okul',    'Veri Tabanı 2 proje raporunu yaz',          'yuksek', false,   3, 20), -- (kategori, başlık, öncelik, bitti mi, son tarih için gün, kaç gün önce oluşturuldu)
     ('Okul',    'ER diyagramını hocaya göster',              'yuksek', true,   -6, 21),
     ('Okul',    'SQL sorgularını test et',                   'orta',   false,   1, 10),
     ('Okul',    'Demo sunumunu hazırla',                     'yuksek', false,   5,  7),
@@ -56,17 +54,16 @@ begin
     ('Sağlık',  'Diş randevusu al',                          'orta',   false,  -3, 16),
     ('Sağlık',  'Haftada 3 gün yürüyüş',                     'dusuk',  false,   7,  1),
     ('Sağlık',  'Kan tahlili sonuçlarını al',                'yuksek', true,   -8, 24),
-    ('Sağlık',  'Vitamin al',                                'dusuk',  false,  null, 3)
-  ) as v(kategori, title, priority, is_done, gun, olusturma)
-  join public.kategoriler k on k.user_id = uid and k.ad = v.kategori
-  where not exists (
-    select 1 from public.tasks t where t.user_id = uid and t.title = v.title
-  );
+    ('Sağlık',  'Vitamin al',                                'dusuk',  false,  null, 3) -- null → son tarihi yok (tarihsiz görev)
+  ) as v(kategori, title, priority, is_done, gun, olusturma)                 -- geçici tablonun adı v, sütun adları bunlar
+  join public.kategoriler k on k.user_id = uid and k.ad = v.kategori        -- JOIN: kategori adını, az önce eklenen kategorinin id'sine çevir
+  where not exists (                                                         -- Yalnızca daha önce eklenmemiş görevleri ekle:
+    select 1 from public.tasks t where t.user_id = uid and t.title = v.title -- aynı başlıklı görev zaten varsa atla
+  );                                                                         -- görev ekleme bitti
 
-  -- ---------- Yorumlar (12) ----------
-  insert into public.yorumlar (gorev_id, user_id, icerik, created_at)
-  select t.id, uid, v.icerik, now() - make_interval(days => v.gun_once)
-  from (values
+  insert into public.yorumlar (gorev_id, user_id, icerik, created_at)       -- 12 YORUM ekle:
+  select t.id, uid, v.icerik, now() - make_interval(days => v.gun_once)      -- görevin id'si, kullanıcı, yorum metni, kaç gün önce yazıldı
+  from (values                                                               -- (görev başlığı, yorum, kaç gün önce)
     ('Veri Tabanı 2 proje raporunu yaz', 'Giriş ve ER bölümü bitti, sorgular kaldı.',          2),
     ('Veri Tabanı 2 proje raporunu yaz', 'Rapor şablonunu hocanın sunumundan aldım.',         5),
     ('ER diyagramını hocaya göster',     'Hoca 4 tablo olmasını istedi.',                      6),
@@ -79,16 +76,16 @@ begin
     ('Kan tahlili sonuçlarını al',       'Sonuçlar normal çıktı.',                             8),
     ('Doğum günü hediyesi al',           'Kitap ya da kulaklık olabilir.',                     3),
     ('GitHub portfolyosuna proje ekle',  'Görev yöneticisi projesini README ile ekle.',        2)
-  ) as v(gorev, icerik, gun_once)
-  join public.tasks t on t.user_id = uid and t.title = v.gorev
-  where not exists (
+  ) as v(gorev, icerik, gun_once)                                            -- geçici tablo v: görev başlığı, yorum, gün
+  join public.tasks t on t.user_id = uid and t.title = v.gorev              -- JOIN: görev başlığını görevin id'sine çevir
+  where not exists (                                                         -- Aynı yorum zaten varsa ekleme:
     select 1 from public.yorumlar y where y.gorev_id = t.id and y.icerik = v.icerik
-  );
-end;
-$$;
+  );                                                                         -- yorum ekleme bitti
+end;                                                                         -- Blok sonu
+$$;                                                                          -- Kod bloğu bitti
 
--- Tablo başına satır sayısı
-select 'kullanici_mailleri' as tablo, count(*) as satir from public.kullanici_mailleri
-union all select 'kategoriler', count(*) from public.kategoriler
-union all select 'tasks',       count(*) from public.tasks
-union all select 'yorumlar',    count(*) from public.yorumlar;
+-- Kontrol: tablo başına satır sayısı (UNION ALL = sonuçları alt alta ekle)
+select 'kullanici_mailleri' as tablo, count(*) as satir from public.kullanici_mailleri -- e-posta tablosundaki satır sayısı
+union all select 'kategoriler', count(*) from public.kategoriler            -- kategori sayısı
+union all select 'tasks',       count(*) from public.tasks                  -- görev sayısı
+union all select 'yorumlar',    count(*) from public.yorumlar;              -- yorum sayısı
