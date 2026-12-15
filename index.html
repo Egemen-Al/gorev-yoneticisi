@@ -52,17 +52,36 @@
         <p id="task-count" class="today-summary"></p>
       </header>
 
-      <nav class="filters" aria-label="Görev filtreleri">
-        <button type="button" data-filter="hepsi" class="filter active" aria-pressed="true">
-          <span>Hepsi</span><span class="filter-count" data-count="hepsi">0</span>
-        </button>
-        <button type="button" data-filter="aktif" class="filter" aria-pressed="false">
-          <span>Yapılacak</span><span class="filter-count" data-count="aktif">0</span>
-        </button>
-        <button type="button" data-filter="tamamlanan" class="filter" aria-pressed="false">
-          <span>Tamamlanan</span><span class="filter-count" data-count="tamamlanan">0</span>
-        </button>
+      <nav class="views" aria-label="Ekranlar">
+        <button type="button" data-view="gorevler" class="view-tab active" aria-pressed="true">Görevler</button>
+        <button type="button" data-view="rapor" class="view-tab" aria-pressed="false">Rapor</button>
       </nav>
+
+      <div id="task-sidebar" class="sidebar-group">
+        <nav class="filters" aria-label="Görev filtreleri">
+          <button type="button" data-filter="hepsi" class="filter active" aria-pressed="true">
+            <span>Hepsi</span><span class="filter-count" data-count="hepsi">0</span>
+          </button>
+          <button type="button" data-filter="aktif" class="filter" aria-pressed="false">
+            <span>Yapılacak</span><span class="filter-count" data-count="aktif">0</span>
+          </button>
+          <button type="button" data-filter="tamamlanan" class="filter" aria-pressed="false">
+            <span>Tamamlanan</span><span class="filter-count" data-count="tamamlanan">0</span>
+          </button>
+        </nav>
+
+        <section class="categories" aria-labelledby="categories-title">
+          <h2 id="categories-title" class="section-label">Kategoriler</h2>
+          <ul id="category-list" class="category-list"></ul>
+          <form id="category-form" class="category-form">
+            <label for="category-name" class="visually-hidden">Kategori adı</label>
+            <input type="text" id="category-name" placeholder="Yeni kategori" maxlength="50" autocomplete="off" required />
+            <label for="category-color" class="visually-hidden">Kategori rengi</label>
+            <input type="color" id="category-color" value="#5E7F78" />
+            <button type="submit" class="icon-button" aria-label="Kategori ekle">+</button>
+          </form>
+        </section>
+      </div>
 
       <footer class="account">
         <span id="user-email" class="account-email"></span>
@@ -71,32 +90,72 @@
     </aside>
 
     <main class="board">
-      <form id="task-form" class="composer">
-        <label for="task-title" class="visually-hidden">Yeni görev</label>
-        <input type="text" id="task-title" class="composer-input" placeholder="Yeni görev ekle" maxlength="200" autocomplete="off" required />
+      <section id="tasks-view">
+        <form id="task-form" class="composer">
+          <label for="task-title" class="visually-hidden">Yeni görev</label>
+          <input type="text" id="task-title" class="composer-input" placeholder="Yeni görev ekle" maxlength="200" autocomplete="off" required />
 
-        <div class="composer-row">
-          <fieldset class="priority-picker">
-            <legend class="visually-hidden">Öncelik</legend>
-            <label class="priority-option">
-              <input type="radio" name="priority" value="dusuk" />
-              <span><i class="dot dusuk" aria-hidden="true"></i>Düşük</span>
-            </label>
-            <label class="priority-option">
-              <input type="radio" name="priority" value="orta" checked />
-              <span><i class="dot orta" aria-hidden="true"></i>Orta</span>
-            </label>
-            <label class="priority-option">
-              <input type="radio" name="priority" value="yuksek" />
-              <span><i class="dot yuksek" aria-hidden="true"></i>Yüksek</span>
-            </label>
-          </fieldset>
-          <button type="submit" class="button button-primary">Ekle</button>
+          <div class="composer-row">
+            <fieldset class="priority-picker">
+              <legend class="visually-hidden">Öncelik</legend>
+              <label class="priority-option">
+                <input type="radio" name="priority" value="dusuk" />
+                <span><i class="dot dusuk" aria-hidden="true"></i>Düşük</span>
+              </label>
+              <label class="priority-option">
+                <input type="radio" name="priority" value="orta" checked />
+                <span><i class="dot orta" aria-hidden="true"></i>Orta</span>
+              </label>
+              <label class="priority-option">
+                <input type="radio" name="priority" value="yuksek" />
+                <span><i class="dot yuksek" aria-hidden="true"></i>Yüksek</span>
+              </label>
+            </fieldset>
+
+            <label for="task-category" class="visually-hidden">Kategori</label>
+            <select id="task-category" class="select"></select>
+
+            <label for="task-due" class="visually-hidden">Son tarih</label>
+            <input type="date" id="task-due" class="select" />
+
+            <button type="submit" class="button button-primary">Ekle</button>
+          </div>
+        </form>
+
+        <p id="active-category" class="active-category hidden"></p>
+        <ul id="task-list" class="task-list" aria-live="polite"></ul>
+        <p id="empty-state" class="empty-state hidden"></p>
+      </section>
+
+      <section id="report-view" class="report hidden" aria-labelledby="report-title">
+        <header class="report-header">
+          <h2 id="report-title" class="report-title">Rapor</h2>
+          <p class="report-subtitle">Veriler <code>v_kategori_raporu</code> ve <code>v_gorev_detay</code> View'larından gelir.</p>
+        </header>
+
+        <div id="report-cards" class="report-cards"></div>
+
+        <h3 class="section-label">Kategorilere göre</h3>
+        <div class="table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th scope="col">Kategori</th>
+                <th scope="col">Toplam</th>
+                <th scope="col">Tamamlanan</th>
+                <th scope="col">Aktif</th>
+                <th scope="col">Geciken</th>
+                <th scope="col">Yüksek öncelik</th>
+                <th scope="col">İlerleme</th>
+              </tr>
+            </thead>
+            <tbody id="report-table-body"></tbody>
+          </table>
         </div>
-      </form>
 
-      <ul id="task-list" class="task-list" aria-live="polite"></ul>
-      <p id="empty-state" class="empty-state hidden"></p>
+        <h3 class="section-label">Geciken ve bu haftaki görevler</h3>
+        <ul id="report-upcoming" class="report-upcoming"></ul>
+      </section>
     </main>
   </div>
 

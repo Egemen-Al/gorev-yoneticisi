@@ -1,5 +1,5 @@
 digraph ER {
-  graph [rankdir=LR, bgcolor="white", pad=0.4, nodesep=0.8, ranksep=1.4, fontname="DejaVu Sans", label=<<b>Görev Yöneticisi — ER Diyagramı</b>>, labelloc=t, fontsize=20];
+  graph [rankdir=LR, bgcolor="white", pad=0.4, nodesep=0.7, ranksep=1.1, fontname="DejaVu Sans", label=<<b>Görev Yöneticisi — ER Diyagramı</b><br/><font point-size="12">4 tablo · 2 View · tüm tablolarda RLS</font>>, labelloc=t, fontsize=20];
   node  [shape=plain, fontname="DejaVu Sans", fontsize=12];
   edge  [fontname="DejaVu Sans", fontsize=11, color="#475569", arrowsize=0.8];
 
@@ -8,8 +8,6 @@ digraph ER {
     <tr><td colspan="3" bgcolor="#64748b"><font color="white"><b>auth.users</b> (Supabase Auth)</font></td></tr>
     <tr><td align="left"><b>PK</b></td><td align="left">id</td><td port="id" align="left">uuid</td></tr>
     <tr><td></td><td align="left">email</td><td align="left">text</td></tr>
-    <tr><td></td><td align="left">encrypted_password</td><td align="left">text</td></tr>
-    <tr><td></td><td align="left">created_at</td><td align="left">timestamptz</td></tr>
   </table>>];
 
   mails [label=<
@@ -18,21 +16,53 @@ digraph ER {
     <tr><td port="uid_in" align="left"><b>PK, FK</b></td><td align="left">user_id</td><td port="uid_out" align="left">uuid</td></tr>
     <tr><td align="left">UNIQUE</td><td align="left">email</td><td align="left">text</td></tr>
     <tr><td></td><td align="left">created_at</td><td align="left">timestamptz</td></tr>
-    <tr><td colspan="3" align="left" bgcolor="#eff6ff"><font point-size="10">RLS: yalnızca kendi kaydını okur</font></td></tr>
+  </table>>];
+
+  kat [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="6" color="#d8b4fe">
+    <tr><td colspan="3" bgcolor="#7c3aed"><font color="white"><b>kategoriler</b></font></td></tr>
+    <tr><td align="left"><b>PK</b></td><td align="left">id</td><td port="id" align="left">bigint</td></tr>
+    <tr><td port="uid" align="left"><b>FK</b></td><td align="left">user_id</td><td align="left">uuid</td></tr>
+    <tr><td align="left">CHECK</td><td align="left">ad</td><td align="left">text (1–50)</td></tr>
+    <tr><td align="left">CHECK</td><td align="left">renk</td><td align="left">text (#RRGGBB)</td></tr>
+    <tr><td></td><td align="left">created_at</td><td align="left">timestamptz</td></tr>
   </table>>];
 
   tasks [label=<
   <table border="0" cellborder="1" cellspacing="0" cellpadding="6" color="#86efac">
     <tr><td colspan="3" bgcolor="#16a34a"><font color="white"><b>tasks</b></font></td></tr>
-    <tr><td align="left"><b>PK</b></td><td align="left">id</td><td align="left">bigint</td></tr>
+    <tr><td align="left"><b>PK</b></td><td align="left">id</td><td port="id" align="left">bigint</td></tr>
     <tr><td port="uid" align="left"><b>FK</b></td><td align="left">user_id</td><td align="left">uuid</td></tr>
-    <tr><td></td><td align="left">title</td><td align="left">text (1–200)</td></tr>
-    <tr><td></td><td align="left">priority</td><td align="left">dusuk | orta | yuksek</td></tr>
+    <tr><td port="kid" align="left"><b>FK</b></td><td align="left">kategori_id</td><td align="left">bigint</td></tr>
+    <tr><td align="left">CHECK</td><td align="left">title</td><td align="left">text (1–200)</td></tr>
+    <tr><td align="left">CHECK</td><td align="left">priority</td><td align="left">dusuk | orta | yuksek</td></tr>
     <tr><td></td><td align="left">is_done</td><td align="left">boolean</td></tr>
+    <tr><td></td><td align="left">son_tarih</td><td align="left">date</td></tr>
     <tr><td></td><td align="left">created_at</td><td align="left">timestamptz</td></tr>
-    <tr><td colspan="3" align="left" bgcolor="#f0fdf4"><font point-size="10">RLS: yalnızca kendi görevlerini okur/ekler/günceller/siler</font></td></tr>
   </table>>];
 
-  users:id:e -> mails:uid_in:w [label="1 — 1", arrowhead=none, arrowtail=none];
+  yorum [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="6" color="#fdba74">
+    <tr><td colspan="3" bgcolor="#ea580c"><font color="white"><b>yorumlar</b></font></td></tr>
+    <tr><td align="left"><b>PK</b></td><td align="left">id</td><td align="left">bigint</td></tr>
+    <tr><td port="gid" align="left"><b>FK</b></td><td align="left">gorev_id</td><td align="left">bigint</td></tr>
+    <tr><td port="uid" align="left"><b>FK</b></td><td align="left">user_id</td><td align="left">uuid</td></tr>
+    <tr><td align="left">CHECK</td><td align="left">icerik</td><td align="left">text (1–500)</td></tr>
+    <tr><td></td><td align="left">created_at</td><td align="left">timestamptz</td></tr>
+  </table>>];
+
+  views [label=<
+  <table border="0" cellborder="1" cellspacing="0" cellpadding="6" color="#cbd5e1" style="dashed">
+    <tr><td bgcolor="#f1f5f9"><b>View'lar</b> (security_invoker)</td></tr>
+    <tr><td align="left">v_gorev_detay — görev + kategori + yorum sayısı + durum</td></tr>
+    <tr><td align="left">v_kategori_raporu — kategori başına istatistik</td></tr>
+  </table>>];
+
+  users:id:e -> mails:uid_in:w [label="1 — 1", arrowhead=none];
+  mails:uid_out:e -> kat:uid:w  [label="1 — N", arrowhead=crow, arrowtail=tee, dir=both];
   mails:uid_out:e -> tasks:uid:w [label="1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  mails:uid_out:e -> yorum:uid:w [label="1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  kat:id:e -> tasks:kid:w [label="1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  tasks:id:e -> yorum:gid:w [label="1 — N", arrowhead=crow, arrowtail=tee, dir=both];
+  {rank=same; kat;}
 }
